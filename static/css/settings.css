@@ -1,0 +1,6 @@
+.brand-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.brand-row>img,.brand-row .monogram{width:78px;height:78px;object-fit:contain;font-size:38px;border-radius:18px}
+.brand-row h2{font-family:Marcellus,serif;font-weight:400;font-size:1.7rem;text-transform:uppercase;color:var(--gold)}
+.brand-row p{margin:0}
+.brand-row figure{margin:0;text-align:center;font-size:.75rem;color:var(--muted)}
+.brand-row figure img{display:block;height:54px;max-width:130px;object-fit:contain;background:#fff;border-radius:8px;padding:3px}

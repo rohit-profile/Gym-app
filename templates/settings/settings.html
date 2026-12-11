@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Settings{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/settings.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Settings</h1></div>
+<nav class="tabs">
+  {% for key, label in tabs %}<a href="?tab={{ key }}" {% if tab == key %}class="on"{% endif %}>{{ label }}</a>{% endfor %}
+  <a href="?tab=integrations" {% if tab == 'integrations' %}class="on"{% endif %}>Integrations</a>
+  <a href="?tab=permissions" {% if tab == 'permissions' %}class="on"{% endif %}>Staff permissions</a>
+  <a href="?tab=activity" {% if tab == 'activity' %}class="on"{% endif %}>Activity logs</a>
+  <a href="?tab=more" {% if tab == 'more' %}class="on"{% endif %}>Backup &amp; more</a>
+</nav>
+{% if form %}
+  {% if tab == "profile" %}<section class="glass brand-preview"><p class="muted">Branding preview</p>
+    <div class="brand-row">{% if current.logo %}<img src="{{ current.logo.url }}" alt="Logo">{% else %}<span class="monogram">{{ current.name|slice:":1"|upper }}</span>{% endif %}<div><h2 id="preview-name">{{ current.title }}</h2><p>{{ current.address }}</p><p class="muted">{{ current.phone }} {{ current.email }}</p></div>
+    {% if current.signature %}<figure><img src="{{ current.signature.url }}" alt=""><figcaption>Signature</figcaption></figure>{% endif %}{% if current.stamp %}<figure><img src="{{ current.stamp.url }}" alt=""><figcaption>Stamp</figcaption></figure>{% endif %}</div></section>{% endif %}
+  <section class="glass"><form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "components/fields.html" %}<button class="btn btn-gold">Save changes</button></form></section>
+{% elif tab == "integrations" %}
+  <section class="glass"><h3>Google Sheets {% if sheets_status.configured %}{% badge "pending" "Configured, test to verify" %}{% else %}{% badge "failed" "Not connected" %}{% endif %}</h3>
+    {% if sheets_status.missing %}<p>Missing in <code>.env</code>: <code>{{ sheets_status.missing|join:", " }}</code></p>{% endif %}
+    <ol><li>In Google Cloud, enable the Google Sheets API and create a service account with a JSON key.</li><li>Save the key on the server and set <code>GOOGLE_SERVICE_ACCOUNT_FILE</code> to its path.</li><li>Create a Google Sheet, share it with the service account email as Editor, and set <code>GOOGLE_SHEET_ID</code>.</li><li>Restart the app, then open Google Sheets and press Test connection.</li></ol>
+    <a class="btn btn-gold" href="{% url 'sheets' %}">Open Google Sheets sync</a></section>
+  <section class="glass"><h3>WhatsApp Business Cloud API {% if whatsapp_status.configured %}{% badge "pending" "Configured, test to verify" %}{% else %}{% badge "failed" "Not connected" %}{% endif %}</h3>
+    {% if whatsapp_status.missing %}<p>Missing in <code>.env</code>: <code>{{ whatsapp_status.missing|join:", " }}</code></p>{% endif %}
+    {% if whatsapp_status.webhook_missing %}<p>For delivery status also set: <code>{{ whatsapp_status.webhook_missing|join:", " }}</code></p>{% endif %}
+    <p>Webhook URL for Meta: <code>{{ webhook_url }}</code></p>
+    <p>Create the message templates listed in <code>docs/INTEGRATIONS.md</code> and wait for Meta to approve them.</p>
+    <a class="btn btn-gold" href="{% url 'whatsapp' %}">Open WhatsApp settings</a></section>
+  <p class="muted">Secrets are read from the server only. They are never shown or typed in the browser.</p>
+{% elif tab == "permissions" %}
+  <section class="glass table-wrap"><p class="muted">Super Admin can do everything. Assign roles on the Staff page.</p><table><thead><tr><th>Permission</th><th>Gym Manager</th><th>Receptionist</th><th>Trainer</th></tr></thead><tbody>
+    {% for perm, flags in matrix %}<tr><td>{{ perm }}</td>{% for flag in flags %}<td>{% if flag %}<span class="neon">✓</span>{% else %}<span class="muted">–</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></section>
+{% elif tab == "activity" %}
+  <section class="glass table-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody>
+    {% for a in page %}<tr><td>{{ a.created_at|date:"d M Y, h:i A" }}</td><td>{{ a.user.username|default:"system" }}</td><td>{{ a.action }}</td><td>{{ a.target }}</td><td>{{ a.details }}</td></tr>{% empty %}<tr><td colspan="5" class="empty">No activity yet.</td></tr>{% endfor %}</tbody></table></section>
+  {% include "components/pager.html" %}
+{% else %}
+  <section class="glass"><h3>Data backup</h3><p>Downloads every record and uploaded image as one zip. It contains personal data, so keep it somewhere private.</p>
+    {% if can.backup_manage %}<form method="post" action="{% url 'backup' %}">{% csrf_token %}<button class="btn btn-gold">{% icon "download" %} Download backup</button></form>{% else %}<p class="muted">Only a Super Admin can download backups.</p>{% endif %}</section>
+  <section class="glass"><h3>Region</h3><p>Currency: INR ₹ · Timezone: Asia/Kolkata</p></section>
+  <section class="glass"><h3>Related settings</h3><div class="btn-row"><a class="btn" href="{% url 'gym_qr' %}">QR code settings</a><a class="btn" href="{% url 'plans' %}">Membership plans</a><a class="btn" href="{% url 'password_change' %}">Change password</a>{% if request.user.is_staff %}<a class="btn" href="/django-admin/">Django admin</a>{% endif %}</div></section>
+{% endif %}
+{% endblock %}
