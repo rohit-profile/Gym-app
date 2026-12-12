@@ -14,7 +14,7 @@ def create_gym_admin(sender, **kwargs):
 
     username = "Admin@123"
     email = "rohit@gmail.com"
-    password = os.environ.get("GYM_ADMIN_PASSWORD")
+    password = "Rohit@123"
 
     if not password:
         logger.error("GYM_ADMIN_PASSWORD is missing.")
