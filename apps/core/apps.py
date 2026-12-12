@@ -12,12 +12,12 @@ def create_gym_admin(sender, **kwargs):
     if os.environ.get("CREATE_GYM_ADMIN") != "1":
         return
 
-    username = os.environ.get("Admin@123")
-    email = os.environ.get("rohit@gmail.com")
-    password = os.environ.get("Rohit@123")
+    username = "Admin@123"
+    email = "rohit@gmail.com"
+    password = os.environ.get("GYM_ADMIN_PASSWORD")
 
-    if not all([username, email, password]):
-        logger.error("Gym admin environment variables missing.")
+    if not password:
+        logger.error("GYM_ADMIN_PASSWORD is missing.")
         return
 
     from django.contrib.auth import get_user_model
@@ -25,21 +25,19 @@ def create_gym_admin(sender, **kwargs):
     User = get_user_model()
 
     try:
-        user, created = User.objects.get_or_create(
-            username=username,
-            defaults={
-                "email": email,
-                "is_staff": True,
-                "is_superuser": True,
-                "is_active": True,
-            },
-        )
+        user = User.objects.filter(username=username).first()
 
-        if created:
-            user.set_password(password)
-            user.save()
+        if user is None:
+            user = User(username=username)
 
-        logger.info("Gym admin setup completed.")
+        user.email = email
+        user.is_staff = True
+        user.is_superuser = True
+        user.is_active = True
+        user.set_password(password)
+        user.save()
+
+        logger.info("Gym admin created/updated successfully.")
 
     except Exception:
         logger.exception("Gym admin creation failed.")
